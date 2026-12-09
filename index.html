@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Studyhall</title>
-<meta name="claude:search" content="A free flashcard study site, similar to Quizlet. Make sets of terms and definitions, then study them with flip flashcards, an adaptive Learn mode with multiple choice, true or false and written rounds, auto-graded practice tests, a timed matching game and a searchable vocab list. Index-card styling on a bright cobalt band, with light and dark themes.">
+<title>Testhall</title>
+<meta name="claude:search" content="Testhall, a free flashcard study site similar to Quizlet. Make sets of terms and definitions, then study them with flip flashcards sorted into still learning and mastered, an adaptive Learn mode with multiple choice, true or false and written rounds, auto-graded practice tests, a timed matching game and a searchable vocab list. Index-card styling on a bright cobalt band, with light and dark themes.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ input[type=text]:focus,input[type=search]:focus,textarea:focus{border-color:var(
 @media(max-width:560px){.top .stat,.free{display:none}}
 </style>
 <header class="top"><div class="wrap">
-  <button class="logo" data-act="home" aria-label="Studyhall home"><i></i>Studyhall</button>
+  <button class="logo" data-act="home" aria-label="Testhall home"><i></i>Testhall</button>
   <span class="free">Free for everyone</span>
   <span class="sp"></span>
   <span class="stat" id="stat">Saved in this browser</span>
@@ -95,6 +95,17 @@ input[type=text]:focus,input[type=search]:focus,textarea:focus{border-color:var(
 .ctl{display:flex;justify-content:center;align-items:center;gap:14px}
 .ctl .n{font-weight:600;min-width:80px;text-align:center}
 .tog.on{background:var(--blue);color:light-dark(#fff,#0b1020);border-color:var(--blue)}
+.fcf{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}.fcf button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;gap:8px;align-items:center}.fcf button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.fcf b{font-variant-numeric:tabular-nums}
+.sort{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 6px}.sort button{min-height:56px;border-radius:14px;border:2px solid;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s}.sort button:active{transform:scale(.97)}.sort svg{width:20px;height:20px}
+.sort .sl{border-color:#e8641c;color:#e8641c;background:light-dark(#fff4ec,#3a2312)}.sort .kn{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+.fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:26px}
+.fcol{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;border-top:4px solid #e8641c}.fcol.m{border-top-color:var(--ok)}
+.fcol h3{font-size:18px;display:flex;align-items:center;gap:8px;margin-bottom:8px}.fcol h3 span{font:600 13px Inter,sans-serif;color:var(--mute)}
+.fcol ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}.fcol li button{width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;min-height:44px;align-items:center}.fcol li button:hover{background:var(--card2)}.fcol li small{color:var(--mute)}
+.fcol .none{color:var(--mute);font-size:14px;padding:8px 10px}
+.wlist{border:1.5px solid var(--line);border-radius:14px;max-height:46vh;overflow:auto;margin-top:10px}
+.wrow{display:flex;gap:12px;align-items:center;padding:10px 14px;min-height:52px;cursor:pointer;border-bottom:1px solid var(--line)}.wrow:last-child{border-bottom:0}.wrow:hover{background:var(--card2)}
+.wrow input{width:20px;height:20px;accent-color:var(--blue);flex:none}.wrow .t{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}.wrow small{color:var(--mute)}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
 .panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 1px 2px var(--shc)}
 .qtext{font:500 clamp(22px,3vw,32px)/1.25 Rubik,sans-serif;margin:6px 0 20px;overflow-wrap:anywhere}
@@ -231,7 +242,7 @@ const lvl=(s,c)=>(s.prog||{})[c.id]||0;
 function setLvl(s,c,v){s.prog=s.prog||{};s.prog[c.id]=v;save(s)}
 function counts(s){let m=0,l=0;for(const c of s.cards){const v=lvl(s,c);if(v>=2)m++;else if(v>=1)l++}return{m,l,n:s.cards.length-m-l,t:s.cards.length}}
 const barHTML=(s,cls='')=>{const k=counts(s),t=k.t||1;return `<div class="bar ${cls}"><i style="width:${k.m/t*100}%"></i><i style="width:${k.l/t*100}%"></i></div>`};
-function resetModes(){const s=cur();clearInterval(mg&&mg.iv);fc={order:s?s.cards.map(c=>c.id):[],i:0,flip:false,starOnly:false,side:'t'};ln={round:null,q:null,done:false,streak:0};ts={phase:'setup',n:s?Math.min(10,s.cards.length):10,types:{mc:true,tf:true,wr:true,mt:true},qs:[]};mg={phase:'start'};vb={q:'',star:false}}
+function resetModes(){const s=cur();clearInterval(mg&&mg.iv);fc={order:s?s.cards.map(c=>c.id):[],i:0,flip:false,starOnly:false,side:'t',filter:'all',know:0,still:0};ln={round:null,q:null,done:false,streak:0};ts={phase:'setup',n:s?Math.min(10,s.cards.length):10,types:{mc:true,tf:true,wr:true,mt:true},qs:[]};mg={phase:'start'};vb={q:'',star:false}}
 function go(view,id,mode){st.view=view;st.del=false;closeSheet();if(id!==undefined)st.id=id;if(mode)st.mode=mode;if(view==='set')resetModes();render();scrollTo(0,0)}
 
 function render(){
@@ -271,21 +282,30 @@ function setHTML(){
 function stage(){const s=cur(),el=$('#stage');if(!el)return;el.innerHTML=({cards:cardsHTML,learn:learnHTML,test:testHTML,match:matchHTML,vocab:vocabHTML})[st.mode](s)}
 
 /* flashcards */
-function fcList(s){const by=new Map(s.cards.map(c=>[c.id,c]));return fc.order.map(id=>by.get(id)).filter(c=>c&&(!fc.starOnly||c.s))}
+function fcList(s){const by=new Map(s.cards.map(c=>[c.id,c]));return fc.order.map(id=>by.get(id)).filter(c=>c&&(!fc.starOnly||c.s)&&(fc.filter==='all'||(fc.filter==='mast')===(lvl(s,c)>=2)))}
 function cardsHTML(s){
-  const L=fcList(s);if(fc.i>=L.length)fc.i=Math.max(0,L.length-1);const c=L[fc.i];
+  const L=fcList(s);if(fc.i>L.length)fc.i=L.length;const c=L[fc.i];
   const a=fc.side==='t'?['Term','t','Definition','d']:['Definition','d','Term','t'];
-  return `<div class="flashwrap"><div class="row"><button class="btn" data-act="shuf">Shuffle</button><button class="btn tog ${fc.starOnly?'on':''}" data-act="staronly">★ Starred only</button><button class="btn" data-act="side">Front: ${a[0]}</button></div>
-  ${c?`<div class="flash ${fc.flip?'on':''}" id="flash" data-act="flip" role="button" tabindex="0" aria-label="Flip card"><button class="star ${c.s?'on':''}" data-act="star" data-c="${c.id}" aria-label="Star this card">★</button><div class="inner"><div class="face f"><span class="lab">${a[0]}</span>${esc(c[a[1]])}</div><div class="face b"><span class="lab">${a[2]}</span>${esc(c[a[3]])}</div></div></div>
-  <div class="ctl"><button class="btn" data-act="prev" aria-label="Previous">←</button><span class="n">${fc.i+1} / ${L.length}</span><button class="btn" data-act="next" aria-label="Next">→</button></div><p class="hint">Click the card or press Space to flip · arrow keys to move</p>`
-  :`<div class="empty">No starred cards yet. Tap ★ on a card to star it.</div>`}</div>`;
+  const lc=s.cards.filter(x=>lvl(s,x)<2),mc=s.cards.filter(x=>lvl(s,x)>=2);
+  const col=(arr,cls,title)=>`<div class="fcol ${cls}"><h3>${title} <span>${arr.length}</span></h3>${arr.length?`<ul>${arr.map(x=>`<li><button data-act="fcjump" data-c="${x.id}"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></button></li>`).join('')}</ul>`:`<div class="none">${cls==='m'?'Tap “Know it” on a card to move it here.':'Nothing left to learn — nice!'}</div>`}</div>`;
+  const filt=`<div class="fcf">${[['all','All',s.cards.length],['learn','Still learning',lc.length],['mast','Mastered',mc.length]].map(([k,t,n])=>`<button class="${fc.filter===k?'on':''}" data-act="fcfilter" data-v="${k}">${t} <b>${n}</b></button>`).join('')}</div>`;
+  let main;
+  if(c)main=`<div class="flash ${fc.flip?'on':''}" id="flash" data-act="flip" role="button" tabindex="0" aria-label="Flip card"><button class="star ${c.s?'on':''}" data-act="star" data-c="${c.id}" aria-label="Star this card">★</button><div class="inner"><div class="face f"><span class="lab">${a[0]}${lvl(s,c)>=2?' · Mastered':''}</span>${esc(c[a[1]])}</div><div class="face b"><span class="lab">${a[2]}</span>${esc(c[a[3]])}</div></div></div>
+  <div class="sort"><button class="sl" data-act="fcsort" data-v="1">${I.x}Still learning</button><button class="kn" data-act="fcsort" data-v="2">${I.check}Know it</button></div>
+  <div class="ctl"><button class="btn" data-act="prev" aria-label="Previous">←</button><span class="n">${fc.i+1} / ${L.length}</span><button class="btn" data-act="next" aria-label="Next">→</button></div><p class="hint">Space flips · ← → move · 1 still learning · 2 know it</p>`;
+  else if(L.length)main=`<div class="panel rend"><div class="big">${fc.know} know it · ${fc.still} still learning</div><p class="muted">You went through all ${L.length} cards${fc.filter==='all'?'':' in this section'}.</p><div class="row" style="justify-content:center">${lc.length?`<button class="btn pri" data-act="fcfilter" data-v="learn">Study the ${lc.length} still learning</button>`:''}<button class="btn" data-act="fcagain">Go through again</button></div></div>`;
+  else main=`<div class="empty">${fc.starOnly?'No starred cards here yet. Tap ★ on a card to star it.':fc.filter==='mast'?'No mastered cards yet. Tap “Know it” on a card to move it here.':'Every card is mastered!'}</div>`;
+  return `<div class="flashwrap"><div class="row"><button class="btn" data-act="shuf">Shuffle</button><button class="btn tog ${fc.starOnly?'on':''}" data-act="staronly">★ Starred only</button><button class="btn" data-act="side">Front: ${a[0]}</button></div>${filt}${main}<div class="fcols">${col(lc,'l','Still learning')}${col(mc,'m','Mastered')}</div></div>`;
 }
+function fcSort(v){const s=cur(),L=fcList(s),c=L[fc.i];if(!c)return;setLvl(s,c,v);if(v>=2)fc.know++;else fc.still++;
+  const still=fcList(s).some(x=>x.id===c.id);if(still)fc.i++;fc.flip=false;render();toast(v>=2?'Moved to Mastered':'Kept in Still learning')}
 
 /* ---------- learn ---------- */
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
 function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
 function grade(ans,right){const a=norm(ans);if(!a)return'no';const alts=String(right).split(/[;\/]/).map(norm).filter(Boolean);alts.push(norm(right));for(const b of alts){if(a===b)return'ok';if(b.length>4&&lev(a,b)<=Math.max(1,Math.floor(b.length/12)))return'close'}return'no'}
-const LO={mc:true,tf:true,wr:true,ans:'auto',size:7};
+const LO={mc:true,tf:true,wr:true,ans:'auto',size:7,only:null};
+const selCards=s=>{const o=lo(s).only;if(!Array.isArray(o))return s.cards;const set=new Set(o);const r=s.cards.filter(c=>set.has(c.id));return r.length?r:s.cards};
 const lo=s=>({...LO,...(s.lopt||{})});
 const TYPEN={mc:'Multiple choice',tf:'True or false',wr:'Written'};
 function makeQ(s,c){const o=lo(s),v=lvl(s,c),others=s.cards.filter(x=>x.id!==c.id);
@@ -296,11 +316,11 @@ function makeQ(s,c){const o=lo(s),v=lvl(s,c),others=s.cards.filter(x=>x.id!==c.i
   if(type==='mc')q.opts=shuf([c,...shuf(others).slice(0,3)]);
   if(type==='tf'){q.real=Math.random()<.5;q.shownCard=q.real?c:pick(others);q.shown=q.shownCard[dir]}
   return q}
-function newRound(){const s=cur(),o=lo(s);const pool=shuf(s.cards.filter(c=>lvl(s,c)<2)).sort((a,b)=>lvl(s,b)-lvl(s,a)).slice(0,o.size);
+function newRound(){const s=cur(),o=lo(s);const pool=shuf(selCards(s).filter(c=>lvl(s,c)<2)).sort((a,b)=>lvl(s,b)-lvl(s,a)).slice(0,o.size);
   if(!pool.length){ln.done=true;ln.q=null;ln.rend=false;stage();confetti();return}
   ln.round={n:(ln.round?ln.round.n:0)+1,queue:pool.map(c=>c.id),total:pool.length,right:0,asked:0,first:new Set()};ln.done=false;ln.rend=false;nextQ()}
 function nextQ(){clearTimeout(ln.auto);const s=cur(),r=ln.round;if(!r){newRound();return}
-  if(!r.queue.length){ln.q=null;if(s.cards.every(c=>lvl(s,c)>=2)){ln.done=true;stage();confetti()}else{ln.rend=true;stage();if(r.right===r.asked)confetti()}return}
+  if(!r.queue.length){ln.q=null;if(selCards(s).every(c=>lvl(s,c)>=2)){ln.done=true;stage();confetti()}else{ln.rend=true;stage();if(r.right===r.asked)confetti()}return}
   const id=r.queue.shift(),card=s.cards.find(c=>c.id===id);if(!card){nextQ();return}
   ln.q=makeQ(s,card);stage();
   setTimeout(()=>{const i=$('#wans');if(i)i.focus();else{const f=document.querySelector('.opt');if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true})}},40)}
@@ -315,8 +335,8 @@ function answer(ok,extra){const s=cur(),q=ln.q,r=ln.round;if(!q||q.res)return;Ob
 function learnHTML(s){
   if(!ln.round&&!ln.done){setTimeout(newRound);return''}
   const k=counts(s),o=lo(s);
-  const head=`<div class="lhead"><span class="chip"><i class="dot"></i>New <b>${k.n}</b></span><span class="chip"><i class="dot l"></i>Learning <b>${k.l}</b></span><span class="chip"><i class="dot m"></i>Mastered <b>${k.m}</b></span><span class="sp"></span>${ln.streak>=2?`<span class="streak" title="Correct in a row">${I.flame}${ln.streak}</span>`:''}<button class="btn ghost" data-act="lopts">${I.gear}Options</button></div>${barHTML(s,'lprog')}`;
-  if(ln.done)return `<div class="learn">${head}<div class="panel rend"><div class="big">All ${s.cards.length} mastered!</div><p class="muted">You know this whole set. Lock it in with a practice test, or go back through it from the start.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mode" data-m="test">Take a test</button><button class="btn" data-act="lrestart">Study again</button></div></div></div>`;
+  const head=`<div class="lhead"><span class="chip"><i class="dot"></i>New <b>${k.n}</b></span><span class="chip"><i class="dot l"></i>Learning <b>${k.l}</b></span><span class="chip"><i class="dot m"></i>Mastered <b>${k.m}</b></span><span class="sp"></span>${ln.streak>=2?`<span class="streak" title="Correct in a row">${I.flame}${ln.streak}</span>`:''}<button class="btn ghost" data-act="lwords">${I.vocab}${Array.isArray(o.only)?`${selCards(s).length} of ${s.cards.length} words`:'Choose words'}</button><button class="btn ghost" data-act="lopts">${I.gear}Options</button></div>${barHTML(s,'lprog')}`;
+  if(ln.done)return `<div class="learn">${head}<div class="panel rend"><div class="big">All ${selCards(s).length} mastered!</div><p class="muted">${Array.isArray(o.only)?'You know every word you picked. Choose more words, take a test, or reset to go again.':'You know this whole set.'} Lock it in with a practice test, or go back through it from the start.</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="mode" data-m="test">Take a test</button><button class="btn" data-act="lrestart">Study again</button></div></div></div>`;
   const r=ln.round;
   if(ln.rend)return `<div class="learn">${head}<div class="panel rend"><div class="kicker">Round ${r.n} complete</div><div class="big">${r.right} / ${r.asked}</div><p class="muted">${r.right===r.asked?'Perfect round — every answer right.':'Answers you missed were asked again until you got them.'}</p><div class="chips"><span class="chip"><i class="dot m"></i>Mastered <b>${k.m}</b> of ${k.t}</span><span class="chip"><i class="dot l"></i>Still learning <b>${k.l}</b></span></div><div class="row" style="justify-content:center"><button class="btn pri" data-act="lround" id="lcont">Start round ${r.n+1}</button><button class="btn" data-act="lopts">${I.gear}Options</button></div></div></div>`;
   const q=ln.q;if(!q)return `<div class="learn">${head}</div>`;
@@ -346,7 +366,7 @@ function explainHTML(s,q){const c=q.card,f=q.dir,pf=f==='d'?'t':'d',L={t:'Term',
   return `<div class="exp"><h3>${I.info}Why this is the answer</h3>${why}<ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn" data-act="lstar" data-c="${c.id}">${c.s?'★ Starred':'☆ Star for review'}</button>${q.type==='wr'&&q.given?'<button class="btn ghost" data-act="iwasright">I was right — count it</button>':''}</div></div>`}
 
 /* learn options sheet */
-function closeSheet(){const sh=$('#sheet');if(sh)sh.innerHTML=''}
+function closeSheet(){const sh=$('#sheet');if(sh)sh.innerHTML='';st.sheet=null}
 function openOpts(){const s=cur(),o=lo(s);
   $('#sheet').innerHTML=`<div class="ov" data-act="ovclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="Learn options"><div class="row"><h2 style="flex:1">Learn options</h2><button class="x" data-act="lclose" aria-label="Close">×</button></div>
   <h4>Question types</h4>
@@ -356,7 +376,17 @@ function openOpts(){const s=cur(),o=lo(s);
   <h4>Questions per round</h4><div class="seg">${[5,7,10,15].map(n=>`<button data-act="lsize" data-v="${n}" class="${o.size===n?'on':''}">${n}</button>`).join('')}</div>
   <h4>Start over</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Send every card back to the beginning so you start again with the choice questions.</p>
   <div class="row"><button class="btn warn" data-act="lrestart">Reset progress</button><span style="flex:1"></span><button class="btn pri" data-act="lclose">Done</button></div></div></div>`;
-  setTimeout(()=>{const b=document.querySelector('.sheet .x');if(b)b.focus()},30)}
+  st.sheet='opts';setTimeout(()=>{const b=document.querySelector('.sheet .x');if(b)b.focus()},30)}
+function openWords(){const s=cur(),o=lo(s),on=new Set(selCards(s).map(c=>c.id));
+  $('#sheet').innerHTML=`<div class="ov" data-act="ovclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="Choose words"><div class="row"><h2 style="flex:1">Choose words</h2><button class="x" data-act="wdone" aria-label="Close">×</button></div>
+  <p class="muted" style="margin:6px 0 10px">Learn will only quiz you on the words you tick. <b id="wcount">${on.size}</b> of ${s.cards.length} selected.</p>
+  <div class="row">${[['all','All'],['none','None'],['learn','Not mastered'],['star','Starred']].map(([k,t])=>`<button class="btn ghost" data-act="wquick" data-v="${k}">${t}</button>`).join('')}</div>
+  <div class="wlist">${s.cards.map(c=>`<label class="wrow"><input type="checkbox" data-w="${c.id}" ${on.has(c.id)?'checked':''}><span class="t"><b>${esc(c.t)}</b><small>${esc(c.d)}</small></span><span style="width:92px;flex:none;text-align:right">${lvl(s,c)>=2?'<span class="pill m">Mastered</span>':c.s?'<span style="color:var(--gold)">★</span>':''}</span></label>`).join('')}</div>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn pri" data-act="wdone">Study these words</button></div></div></div>`;
+  st.sheet='words'}
+function wCount(){const n=document.querySelectorAll('[data-w]:checked').length,el=$('#wcount');if(el)el.textContent=n}
+function saveWords(){const s=cur();const ids=[...document.querySelectorAll('[data-w]:checked')].map(x=>x.dataset.w);if(!ids.length){toast('Pick at least one word');return false}
+  s.lopt={...lo(s),only:ids.length===s.cards.length?null:ids};save(s);closeSheet();ln={round:null,q:null,done:false,streak:ln.streak||0};stage();toast(ids.length===s.cards.length?'Studying all words':`Studying ${ids.length} word${ids.length>1?'s':''}`);return true}
 function setOpt(patch){const s=cur();s.lopt={...lo(s),...patch};if(!s.lopt.mc&&!s.lopt.tf&&!s.lopt.wr){s.lopt.mc=true;toast('Keep at least one question type on')}save(s);openOpts()}
 function applyOpts(){closeSheet();const s=cur(),o=lo(s);if(st.mode!=='learn')return;const q=ln.q;if(q&&!q.res&&!o[q.type]){ln.q=makeQ(s,q.card)}stage()}
 
@@ -454,7 +484,9 @@ const acts={
  copy:()=>{const s=cur();const txt=s.cards.map(c=>c.t+'\t'+c.d).join('\n');const ok=()=>toast('Copied! Paste it into “Import from text” to share');
    try{navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt))}catch(e){fallbackCopy(txt)}},
  flip:()=>{fc.flip=!fc.flip;const f=$('#flash');if(f)f.classList.toggle('on',fc.flip)},
- next:()=>{const L=fcList(cur());if(fc.i<L.length-1){fc.i++;fc.flip=false;stage()}},prev:()=>{if(fc.i>0){fc.i--;fc.flip=false;stage()}},
+ next:()=>{const L=fcList(cur());if(fc.i<L.length){fc.i++;fc.flip=false;stage()}},prev:()=>{if(fc.i>0){fc.i--;fc.flip=false;stage()}},
+ fcsort:b=>fcSort(+b.dataset.v),fcfilter:b=>{fc.filter=b.dataset.v;fc.i=0;fc.flip=false;fc.know=fc.still=0;stage()},fcagain:()=>{fc.i=0;fc.flip=false;fc.know=fc.still=0;stage()},
+ fcjump:b=>{fc.filter='all';fc.starOnly=false;fc.i=Math.max(0,fcList(cur()).findIndex(c=>c.id===b.dataset.c));fc.flip=false;stage();const f=$('#flash');if(f)f.scrollIntoView({block:'center',behavior:'smooth'})},
  shuf:()=>{fc.order=shuf(fc.order);fc.i=0;fc.flip=false;stage();toast('Shuffled')},staronly:()=>{fc.starOnly=!fc.starOnly;fc.i=0;fc.flip=false;stage()},side:()=>{fc.side=fc.side==='t'?'d':'t';fc.flip=false;stage()},
  star:b=>{const s=cur(),c=s.cards.find(x=>x.id===b.dataset.c);if(!c)return;c.s=!c.s;save(s);if(st.mode==='vocab')$('#vrows').innerHTML=vocabRows(s);else b.classList.toggle('on',c.s)},
  mc:b=>{const q=ln.q;if(!q||q.res)return;answer(b.dataset.c===q.card.id,{pick:b.dataset.c})},
@@ -465,7 +497,9 @@ const acts={
  iwasright:()=>{const q=ln.q,r=ln.round,s=cur();if(!q)return;const i=r.queue.lastIndexOf(q.card.id);if(i>=0)r.queue.splice(i,1);r.right++;ln.streak++;setLvl(s,q.card,2);toast('Counted as correct');nextQ()},
  lnext:()=>nextQ(),lround:()=>newRound(),
  lrestart:()=>{const s=cur();s.prog={};save(s);closeSheet();ln={round:null,q:null,done:false,streak:0};stage();toast('Progress reset — back to the choice questions')},
- lopts:()=>{clearTimeout(ln.auto);openOpts()},lclose:()=>applyOpts(),ovclose:(b,e)=>{if(e.target===b)applyOpts()},
+ lopts:()=>{clearTimeout(ln.auto);openOpts()},lclose:()=>applyOpts(),ovclose:(b,e)=>{if(e.target===b){if(st.sheet==='words')saveWords();else applyOpts()}},
+ lwords:()=>{clearTimeout(ln.auto);openWords()},wdone:()=>saveWords(),
+ wquick:b=>{const s=cur(),v=b.dataset.v;document.querySelectorAll('[data-w]').forEach(x=>{const c=s.cards.find(k=>k.id===x.dataset.w);x.checked=v==='all'||(v==='learn'&&lvl(s,c)<2)||(v==='star'&&!!c.s)});wCount()},
  lans:b=>setOpt({ans:b.dataset.v}),lsize:b=>setOpt({size:+b.dataset.v}),
  tstart:()=>{const n=$('#tn');if(n)ts.n=Math.max(1,Math.min(cur().cards.length,parseInt(n.value)||10));document.querySelectorAll('[data-ty]').forEach(x=>ts.types[x.dataset.ty]=x.checked);buildTest()},
  tsetup:()=>{ts.phase='setup';stage()},
@@ -479,17 +513,17 @@ const acts={
 function syncTitle(){const t=$('#et'),d=$('#ed');if(t)draft.title=t.value;if(d)draft.desc=d.value}
 function fallbackCopy(txt){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'Copied! Paste it into “Import from text” to share':'Copy was blocked by the browser')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=acts[b.dataset.act];if(f){if(b.tagName==='BUTTON'&&b.closest('form')&&b.type!=='submit')e.preventDefault();f(b,e)}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lo)setOpt({[t.dataset.lo]:t.checked})});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lo)setOpt({[t.dataset.lo]:t.checked});if(t.dataset&&t.dataset.w)wCount()});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const q=ln.q;if(!q||q.res)return;const v=$('#wans').value.trim();if(!v)return;const g=grade(v,q.answer);answer(g!=='no',{given:v,close:g==='close'})}else if(e.target.id==='tform')gradeTest(e.target)});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='libq'){st.q=t.value;const pos=t.selectionStart;render();const n=$('#libq');n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}
   else if(t.id==='vq'){vb.q=t.value;$('#vrows').innerHTML=vocabRows(cur())}
   else if(t.dataset.k!==undefined&&t.dataset.f&&draft){draft.cards[+t.dataset.k][t.dataset.f]=t.value}});
 document.addEventListener('keydown',e=>{const t=e.target,typing=/INPUT|TEXTAREA|SELECT/.test(t.tagName);
-  if(e.key==='Escape'&&$('#sheet').innerHTML){applyOpts();return}
+  if(e.key==='Escape'&&$('#sheet').innerHTML){if(st.sheet==='words')closeSheet();else applyOpts();return}
   if(st.view==='edit'&&e.key==='Tab'&&!e.shiftKey&&t.dataset.f==='d'&&+t.dataset.k===draft.cards.length-1){e.preventDefault();acts.eadd()}
   if(st.view!=='set'||typing||$('#sheet').innerHTML)return;
-  if(st.mode==='cards'){if(e.key===' '||e.key==='Enter'&&t.id==='flash'){e.preventDefault();acts.flip()}else if(e.key==='ArrowRight')acts.next();else if(e.key==='ArrowLeft')acts.prev()}
+  if(st.mode==='cards'){if(e.key===' '||e.key==='Enter'&&t.id==='flash'){e.preventDefault();acts.flip()}else if(e.key==='ArrowRight')acts.next();else if(e.key==='ArrowLeft')acts.prev();else if(e.key==='1'||e.key==='2')fcSort(e.key==='1'?1:2)}
   if(st.mode==='learn'&&ln.q&&!ln.q.res&&/^[1-4]$/.test(e.key)){const q=ln.q;if(q.type==='mc'){const o=q.opts[+e.key-1];if(o)acts.mc({dataset:{c:o.id}})}else if(q.type==='tf'&&+e.key<=2)acts.tf({dataset:{v:e.key==='1'?'1':'0'}})}});
 
 render();
