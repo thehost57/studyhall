@@ -46,6 +46,8 @@ input[type=text]:focus,input[type=search]:focus,textarea:focus{border-color:var(
   <span class="free">Free for everyone</span>
   <span class="sp"></span>
   <span class="stat" id="stat">Saved in this browser</span>
+  <button class="btn ghost" data-act="classes">Classes</button>
+  <span id="acct"></span>
   <button class="btn" data-act="new">+ New set</button>
 </div></header>
 
@@ -195,6 +197,24 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px var(--shc)}
 .conf{position:fixed;inset:0;pointer-events:none;z-index:40;width:100%;height:100%}
 </style>
+<style>
+.top .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}.top .btn.ghost:hover{background:rgba(255,255,255,.12)}
+.btn.ghost.light{color:#fff;border-color:rgba(255,255,255,.45)}
+.who{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.3);color:#fff;border-radius:99px;padding:4px 12px 4px 4px;min-height:44px;cursor:pointer;font-weight:600}
+.who .av{width:34px;height:34px;border-radius:50%;background:#fff;color:#1b2f8f;display:grid;place-items:center;font:700 15px Rubik,sans-serif}
+@media(max-width:560px){.who .nm{display:none}.who{padding:4px}}
+.ccols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.jcode{font:700 24px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;background:#fff;color:#1b2f8f;padding:10px 16px;border-radius:12px}
+.acard,.post{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px;box-shadow:0 1px 2px var(--shc)}
+.acard h3{font-size:20px}.post p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.fgrid label{display:flex;flex-direction:column;gap:6px}
+input[type=date]{font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);width:100%}
+.mbar{display:flex;align-items:center;gap:8px;min-width:120px}.mbar .bar{flex:1}.mbar span{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.late{background:var(--badbg);color:var(--bad)}
+.abanner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.3);border-radius:14px;padding:10px 14px;margin:10px 0 4px}
+.abanner div{flex:1 1 240px;display:flex;flex-direction:column}.abanner span{font-size:14px;opacity:.92}
+.abanner .pill{background:#fff;color:#1b2f8f}.abanner .pill.m{color:#0a8f6c}.abanner .pill.late{color:#d1342e}
+</style>
 <div class="toast" id="toast" role="status"></div>
 <div id="sheet"></div>
 
@@ -225,9 +245,9 @@ const EX=[
 ];
 let sets=[],col=null;
 try{const v=JSON.parse(localStorage.getItem(LS)||'[]');if(Array.isArray(v))sets=v.filter(s=>s&&s.id&&Array.isArray(s.cards))}catch(e){}
-const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(sets))}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(sets.filter(x=>!(x.asg&&x.asg.preview))))}catch(e){}};
 const timers={};
-function save(s){s.updated=Date.now();lsSave();push(s)}
+function save(s){if(s.asg&&s.asg.preview)return;s.updated=Date.now();lsSave();push(s);if(s.asg&&typeof pushProg==='function')pushProg(s)}
 function push(s){if(!col)return;clearTimeout(timers[s.id]);timers[s.id]=setTimeout(()=>{try{const o=JSON.parse(JSON.stringify(s));o.synced=true;Promise.resolve(col.doc(s.id).set(o)).then(()=>{s.synced=true;lsSave()}).catch(()=>{})}catch(e){}},600)}
 function removeSet(id){sets=sets.filter(x=>x.id!==id);lsSave();if(col)try{Promise.resolve(col.doc(id).delete()).catch(()=>{})}catch(e){}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
@@ -243,20 +263,22 @@ function setLvl(s,c,v){s.prog=s.prog||{};s.prog[c.id]=v;save(s)}
 function counts(s){let m=0,l=0;for(const c of s.cards){const v=lvl(s,c);if(v>=2)m++;else if(v>=1)l++}return{m,l,n:s.cards.length-m-l,t:s.cards.length}}
 const barHTML=(s,cls='')=>{const k=counts(s),t=k.t||1;return `<div class="bar ${cls}"><i style="width:${k.m/t*100}%"></i><i style="width:${k.l/t*100}%"></i></div>`};
 function resetModes(){const s=cur();clearInterval(mg&&mg.iv);fc={order:s?s.cards.map(c=>c.id):[],i:0,flip:false,starOnly:false,side:'t',filter:'all',know:0,still:0};ln={round:null,q:null,done:false,streak:0};ts={phase:'setup',n:s?Math.min(10,s.cards.length):10,types:{mc:true,tf:true,wr:true,mt:true},qs:[]};mg={phase:'start'};vb={q:'',star:false}}
-function go(view,id,mode){st.view=view;st.del=false;closeSheet();if(id!==undefined)st.id=id;if(mode)st.mode=mode;if(view==='set')resetModes();render();scrollTo(0,0)}
+function go(view,id,mode){if(view!=='class'&&typeof closeClass==='function')closeClass();st.view=view;st.del=false;closeSheet();if(id!==undefined)st.id=id;if(mode)st.mode=mode;if(view==='set')resetModes();render();scrollTo(0,0)}
 
 function render(){
   const m=$('#main');
-  if(st.view==='edit')m.innerHTML=editHTML();
+  if(st.view==='classes')m.innerHTML=classesHTML();
+  else if(st.view==='class')m.innerHTML=classHTML();
+  else if(st.view==='edit')m.innerHTML=editHTML();
   else if(st.view==='set'&&cur()){m.innerHTML=setHTML();stage()}
   else{st.view='library';m.innerHTML=libHTML()}
 }
 
 /* ---------- library ---------- */
-function tile(s,act,i){const k=counts(s);return `<button class="tile" data-act="${act}" data-id="${esc(s.id||'')}" data-i="${i}"><b>${esc(s.title)}</b><span class="muted">${s.cards.length} terms</span><span class="sp"></span>${act==='open'?barHTML(s)+`<small class="muted">${k.m} of ${k.t} mastered</small>`:'<small class="muted">Example set · tap to copy and study</small>'}</button>`}
+function tile(s,act,i){const k=counts(s);return `<button class="tile" data-act="${act}" data-id="${esc(s.id||'')}" data-i="${i}"><b>${esc(s.title)}</b><span class="muted">${s.cards.length} terms</span><span class="sp"></span>${act==='open'?barHTML(s)+`<small class="muted">${s.asg?'Assignment · ':''}${k.m} of ${k.t} mastered</small>`:'<small class="muted">Example set · tap to copy and study</small>'}</button>`}
 function libHTML(){
   const q=st.q.trim().toLowerCase();
-  const mine=sets.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(s=>!q||(s.title+' '+(s.desc||'')+' '+s.cards.map(c=>c.t+' '+c.d).join(' ')).toLowerCase().includes(q));
+  const mine=sets.filter(s=>!(s.asg&&s.asg.preview)).sort((a,b)=>(b.updated||0)-(a.updated||0)).filter(s=>!q||(s.title+' '+(s.desc||'')+' '+s.cards.map(c=>c.t+' '+c.d).join(' ')).toLowerCase().includes(q));
   return `<section class="hero band"><div class="wrap"><div><h1>Your study sets</h1><p>Make flashcards, then drill them with Learn, practice Tests, a Match race and a vocab list. Every mode is free, no sign-up, no ads.</p><input type="search" id="libq" placeholder="Search your sets and terms" value="${esc(st.q)}" aria-label="Search sets"></div>
   <div class="pile" aria-hidden="true"><div>photosynthesis<small>how plants turn light into food</small></div><div>la fresa<small>strawberry</small></div><div>mitochondria<small>makes energy for the cell</small></div></div></div></section>
   <section class="band"><div class="wrap">
@@ -273,7 +295,7 @@ function setHTML(){
   const s=cur(),k=counts(s);
   return `<section class="shead band"><div class="wrap">
   <button class="back" data-act="home">← All sets</button>
-  <h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}
+  <h1>${esc(s.title)}</h1>${s.desc?`<p>${esc(s.desc)}</p>`:''}${s.asg?asgBanner(s):''}
   <div class="row" style="margin-top:12px"><span style="opacity:.9">${s.cards.length} terms · ${k.m} mastered</span><span style="flex:1"></span>
   ${st.del?`<span>Delete this set for good?</span><button class="btn warn" data-act="delyes">Delete</button><button class="btn" data-act="delno">Keep it</button>`:`<button class="btn" data-act="edit">Edit</button><button class="btn" data-act="copy">Copy as text</button><button class="btn warn" data-act="del">Delete</button>`}</div>
   <nav class="modes" role="tablist">${MODES.map(([m,t])=>`<button role="tab" class="${st.mode===m?'on':''}" data-act="mode" data-m="${m}">${I[m]}${t}</button>`).join('')}</nav>
@@ -424,7 +446,7 @@ function gradeTest(f){let got=0,tot=0;const fd=new FormData(f),L='ABCD';
     else if(q.type==='wr'){q.given=String(v||'').trim();q.ok=grade(q.given,q.card.t)!=='no'}
     else{q.ok=[];q.given=[];q.cards.forEach((c,j)=>{const l=fd.get(`q${i}_${j}`)||'';const d=q.defs[L.indexOf(l)];q.ok[j]=!!d&&d.id===c.id;q.given[j]=d?d.d:'';got+=q.ok[j]?1:0;tot++});return}
     got+=q.ok?1:0;tot++});
-  ts.got=got;ts.tot=tot||1;ts.phase='done';stage();scrollTo(0,0);if(got===tot)confetti()}
+  ts.got=got;ts.tot=tot||1;{const s=cur(),pct=Math.round(got/(tot||1)*100);if(pct>(s.testBest||0)){s.testBest=pct;save(s)}}ts.phase='done';stage();scrollTo(0,0);if(got===tot)confetti()}
 
 /* ---------- match ---------- */
 function matchHTML(s){
@@ -514,7 +536,7 @@ function syncTitle(){const t=$('#et'),d=$('#ed');if(t)draft.title=t.value;if(d)d
 function fallbackCopy(txt){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'Copied! Paste it into “Import from text” to share':'Copy was blocked by the browser')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=acts[b.dataset.act];if(f){if(b.tagName==='BUTTON'&&b.closest('form')&&b.type!=='submit')e.preventDefault();f(b,e)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lo)setOpt({[t.dataset.lo]:t.checked});if(t.dataset&&t.dataset.w)wCount()});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const q=ln.q;if(!q||q.res)return;const v=$('#wans').value.trim();if(!v)return;const g=grade(v,q.answer);answer(g!=='no',{given:v,close:g==='close'})}else if(e.target.id==='tform')gradeTest(e.target)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const q=ln.q;if(!q||q.res)return;const v=$('#wans').value.trim();if(!v)return;const g=grade(v,q.answer);answer(g!=='no',{given:v,close:g==='close'})}else if(e.target.id==='tform')gradeTest(e.target);else classSubmit(e.target)});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='libq'){st.q=t.value;const pos=t.selectionStart;render();const n=$('#libq');n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}
   else if(t.id==='vq'){vb.q=t.value;$('#vrows').innerHTML=vocabRows(cur())}
@@ -526,26 +548,177 @@ document.addEventListener('keydown',e=>{const t=e.target,typing=/INPUT|TEXTAREA|
   if(st.mode==='cards'){if(e.key===' '||e.key==='Enter'&&t.id==='flash'){e.preventDefault();acts.flip()}else if(e.key==='ArrowRight')acts.next();else if(e.key==='ArrowLeft')acts.prev();else if(e.key==='1'||e.key==='2')fcSort(e.key==='1'?1:2)}
   if(st.mode==='learn'&&ln.q&&!ln.q.res&&/^[1-4]$/.test(e.key)){const q=ln.q;if(q.type==='mc'){const o=q.opts[+e.key-1];if(o)acts.mc({dataset:{c:o.id}})}else if(q.type==='tf'&&+e.key<=2)acts.tf({dataset:{v:e.key==='1'?'1':'0'}})}});
 
-render();
+/* ---------- classes (Firebase: Google sign-in + Firestore) ---------- */
+const FB_CONFIG={apiKey:"AIzaSyBrBQVObJEqGpwnxH2vrsmpX0FSC36PHks",authDomain:"testhall-8fd67.firebaseapp.com",projectId:"testhall-8fd67",storageBucket:"testhall-8fd67.firebasestorage.app",messagingSenderId:"70912335269",appId:"1:70912335269:web:8ff7b81117d982188bdc4c"};
+const FBV='10.12.2';
+const FB_OK=!!FB_CONFIG&&!/claude|claudeusercontent|localhost|^$/.test(location.hostname);
+const SITE='https://thehost57.github.io/studyhall/';
+const fb={ready:false,user:null,db:null,auth:null,err:null,loading:false,unsubSets:null,unsubMine:null};
+const cls={mine:[]};
+let cv=null;
+const TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+const myId=()=>fb.user&&fb.user.uid;
+const myName=()=>(fb.user&&(fb.user.displayName||fb.user.email))||'Student';
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dueDate=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dueLabel=s=>s?dueDate(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'No due date';
+const isLate=s=>!!s&&todayStr()>s;
+const reqText=r=>{r=r||{mode:'learn'};const sc=r.score||80;return r.mode==='test'?`Score ${sc}%+ on a Test`:r.mode==='both'?`Master every term and score ${sc}%+ on a Test`:'Master every term in Learn or Flashcards'};
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s)})}
+async function fbInit(){if(!FB_OK||fb.loading||fb.ready)return;fb.loading=true;
+  try{for(const m of['app','auth','firestore'])await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${FBV}/firebase-${m}-compat.js`);
+    firebase.initializeApp(FB_CONFIG);fb.auth=firebase.auth();fb.db=firebase.firestore();fb.ready=true;
+    fb.auth.getRedirectResult().catch(e=>toast(authMsg(e)));
+    fb.auth.onAuthStateChanged(onUser);
+  }catch(e){fb.err=e}
+  fb.loading=false;acctUI();if(st.view==='classes')render()}
+const authMsg=e=>e&&e.code==='auth/unauthorized-domain'?'This web address is not allowed in Firebase yet.':'Sign-in did not work: '+((e&&e.message)||'unknown error');
+async function signIn(){if(!fb.ready){toast('Still loading — try again in a second');return}const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await fb.auth.signInWithPopup(p)}catch(e){const c=e.code||'';if(/popup-blocked|operation-not-supported|web-storage/.test(c))return fb.auth.signInWithRedirect(p);if(!/popup-closed|cancelled-popup/.test(c))toast(authMsg(e))}}
+async function signOut(){if(fb.auth){await fb.auth.signOut();toast('Signed out');go('library')}}
+function onUser(u){fb.user=u;acctUI();
+  if(fb.unsubSets){fb.unsubSets();fb.unsubSets=null}if(fb.unsubMine){fb.unsubMine();fb.unsubMine=null}cls.mine=[];
+  if(u){fb.db.doc('users/'+u.uid).set({name:u.displayName||'',email:u.email||'',seen:TS()},{merge:true}).catch(()=>{});
+    fb.unsubSets=attachSync(fb.db.collection(`users/${u.uid}/sets`),'Synced to your Google account');
+    fb.unsubMine=fb.db.collection(`users/${u.uid}/classes`).onSnapshot(sn=>{cls.mine=sn.docs.map(d=>({id:d.id,...d.data()}));if(st.view==='classes')render()},()=>{});
+    const h=location.hash.match(/^#join-([A-Z0-9]{6})$/i);if(h){st.join=h[1].toUpperCase();go('classes')}}
+  else{col=null;$('#stat').textContent='Saved in this browser'}
+  if(st.view==='classes'||st.view==='class')render()}
+function acctUI(){const el=$('#acct');if(!el)return;if(!FB_OK){el.innerHTML='';return}
+  el.innerHTML=fb.user?`<button class="who" data-act="classes" title="${esc(fb.user.email||'')}"><span class="av">${esc((myName()[0]||'?').toUpperCase())}</span><span class="nm">${esc((fb.user.displayName||'').split(' ')[0]||'Account')}</span></button>`:`<button class="btn ghost" data-act="signin">Sign in with Google</button>`}
+async function freeCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let i=0;i<8;i++){const c=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');const d=await fb.db.doc('codes/'+c).get();if(!d.exists)return c}throw new Error('Could not make a join code')}
+async function createClass(name){const u=fb.user;const code=await freeCode();const ref=fb.db.collection('classes').doc();
+  await ref.set({name,teacherUid:u.uid,teacherName:u.displayName||'Teacher',code,created:TS()});
+  await fb.db.doc('codes/'+code).set({classId:ref.id,teacherUid:u.uid});
+  await fb.db.doc(`users/${u.uid}/classes/${ref.id}`).set({name,role:'teacher',teacherName:u.displayName||'',joined:TS()});
+  return ref.id}
+async function joinClass(code){const u=fb.user;code=code.trim().toUpperCase();const d=await fb.db.doc('codes/'+code).get();
+  if(!d.exists)throw new Error('No class uses that code. Check it and try again.');const {classId,teacherUid}=d.data();
+  if(teacherUid===u.uid)return classId;
+  await fb.db.doc(`classes/${classId}/members/${u.uid}`).set({name:u.displayName||'',email:u.email||'',joined:TS()});
+  const c=await fb.db.doc('classes/'+classId).get();
+  await fb.db.doc(`users/${u.uid}/classes/${classId}`).set({name:c.data().name,role:'student',teacherName:c.data().teacherName||'',joined:TS()});
+  return classId}
 
-/* ---------- sync to the viewer's Claude account when available ---------- */
-(async()=>{try{
-  if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;
-  const u=await claude.use('user');const uid=u&&await u.id();if(!uid)return;
-  const c=db.collection('data/users/'+uid);let first=true;
-  c.onSnapshot(snap=>{
+/* class view subscriptions */
+function openClass(cid){closeClass();cv={cid,tab:'asg',cls:null,asg:[],posts:[],members:[],prog:{},my:{},err:null,un:[]};st.view='class';render();scrollTo(0,0);
+  const me=myId(),D=fb.db,C=D.doc('classes/'+cid);
+  cv.un.push(C.onSnapshot(sn=>{if(!cv||cv.cid!==cid)return;if(!sn.exists){cv.err='gone';render();return}cv.cls={id:cid,...sn.data()};const t=cv.cls.teacherUid===me;
+    if(t&&!cv.subT){cv.subT=true;cv.un.push(C.collection('members').onSnapshot(m=>{cv.members=m.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||'').localeCompare(b.name||''));stageC()},()=>{}))}
+    render()},e=>{if(!cv||cv.cid!==cid)return;cv.err=e.code==='permission-denied'?'denied':'error';render()}));
+  cv.un.push(C.collection('assignments').orderBy('created','desc').onSnapshot(sn=>{if(!cv||cv.cid!==cid)return;cv.asg=sn.docs.map(d=>({id:d.id,...d.data()}));
+    const t=cv.cls&&cv.cls.teacherUid===me;
+    for(const a of cv.asg){if(t&&!cv.prog[a.id]){cv.prog[a.id]=[];cv.un.push(C.collection(`assignments/${a.id}/progress`).onSnapshot(p=>{cv.prog[a.id]=p.docs.map(d=>({id:d.id,...d.data()}));stageC()},()=>{}))}
+      if(!t&&!(a.id in cv.my)){cv.my[a.id]=null;C.collection(`assignments/${a.id}/progress`).doc(me).get().then(p=>{if(p.exists){cv.my[a.id]=p.data();stageC()}}).catch(()=>{})}}
+    stageC()},()=>{}));
+  cv.un.push(C.collection('posts').orderBy('created','desc').limit(50).onSnapshot(sn=>{if(!cv||cv.cid!==cid)return;cv.posts=sn.docs.map(d=>({id:d.id,...d.data()}));stageC()},()=>{}))}
+function closeClass(){if(cv)for(const u of cv.un)try{u()}catch(e){}cv=null}
+function stageC(){if(st.view==='class'&&$('#cstage'))$('#cstage').innerHTML=classTab()}
+
+/* views */
+function classesHTML(){
+  const head=`<section class="hero band" style="padding-bottom:28px"><div class="wrap" style="grid-template-columns:1fr"><div><h1>Classes</h1><p>Teachers make a class and share a join code. Students join, get assignments with due dates, and teachers see everyone's progress.</p>${fb.user?`<div class="row"><span style="opacity:.9">Signed in as <b>${esc(fb.user.email||myName())}</b></span><button class="btn ghost light" data-act="signout">Sign out</button></div>`:''}</div></div></section>`;
+  if(!FB_OK)return head+`<section class="band"><div class="wrap"><div class="empty"><h3>${FB_CONFIG?'Classes live on the main site':'Classes are almost ready'}</h3><p class="muted">${FB_CONFIG?'Google sign-in and classes only work on the main Testhall website.':'Google sign-in needs a one-time setup before classes can be used.'}</p>${FB_CONFIG?`<a class="btn pri" href="${SITE}">Open Testhall</a><p class="muted" style="font-size:14px">${SITE}</p>`:''}</div></div></section>`;
+  if(fb.err)return head+`<section class="band"><div class="wrap"><div class="empty"><h3>Couldn't load sign-in</h3><p class="muted">Check your internet connection and reload the page.</p></div></div></section>`;
+  if(!fb.ready)return head+`<section class="band"><div class="wrap"><div class="empty">Loading…</div></div></section>`;
+  if(!fb.user)return head+`<section class="band"><div class="wrap"><div class="panel" style="max-width:560px;margin:0 auto;text-align:center"><h2>Sign in to use classes</h2><p class="muted">Use your Google account. Your study sets will also sync to it, so they follow you to any device.</p><button class="btn pri" data-act="signin">Sign in with Google</button>${st.join?`<p class="muted" style="margin-top:14px">You'll join class <b>${esc(st.join)}</b> after you sign in.</p>`:''}</div></div></section>`;
+  const T=cls.mine.filter(c=>c.role==='teacher'),S=cls.mine.filter(c=>c.role!=='teacher');
+  const card=c=>`<button class="tile" data-act="copen" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><span class="muted">${c.role==='teacher'?'You teach this class':'Teacher: '+esc(c.teacherName||'—')}</span><span class="sp"></span><small class="muted">Open class →</small></button>`;
+  return head+`<section class="band"><div class="wrap ccols">
+   <div><div class="sec"><h2>Classes I teach</h2></div><form id="newclass" class="row" style="margin-top:12px"><input type="text" id="cname" placeholder="Class name, e.g. Period 3 Spanish" maxlength="60" style="flex:1 1 220px" aria-label="Class name"><button class="btn pri">Create class</button></form>
+   ${T.length?`<div class="grid">${T.map(card).join('')}</div>`:`<div class="empty">You don't teach any classes yet.</div>`}</div>
+   <div><div class="sec"><h2>Classes I'm in</h2></div><form id="joinclass" class="row" style="margin-top:12px"><input type="text" id="ccode" placeholder="6-letter join code" maxlength="6" value="${esc(st.join||'')}" style="flex:1 1 180px;text-transform:uppercase;letter-spacing:.12em" aria-label="Join code"><button class="btn pri">Join</button></form>
+   ${S.length?`<div class="grid">${S.map(card).join('')}</div>`:`<div class="empty">Ask your teacher for a join code.</div>`}</div>
+  </div></section>`}
+function classHTML(){
+  if(!fb.user)return classesHTML();
+  if(!cv)return '';
+  if(cv.err)return `<section class="band"><div class="wrap"><div class="empty"><h3>${cv.err==='gone'?'This class was deleted':'You are not in this class anymore'}</h3><p class="muted">${cv.err==='gone'?'The teacher deleted it.':'The teacher may have removed you.'}</p><div class="row" style="justify-content:center"><button class="btn" data-act="cforget">Remove it from my list</button><button class="btn pri" data-act="classes">Back to classes</button></div></div></div></section>`;
+  const c=cv.cls;if(!c)return `<section class="band"><div class="wrap"><div class="empty">Loading class…</div></div></section>`;
+  const t=c.teacherUid===myId();
+  const tabs=[['asg','Assignments'],['posts','Announcements'],...(t?[['people',`Students (${cv.members.length})`]]:[])];
+  return `<section class="shead band"><div class="wrap"><button class="back" data-act="classes">← Classes</button><h1>${esc(c.name)}</h1><p>${t?'You teach this class':'Teacher: '+esc(c.teacherName||'')}</p>
+  <div class="row" style="margin-top:12px">${t?`<span class="jcode" title="Join code">${esc(c.code)}</span><button class="btn" data-act="ccopy">Copy invite link</button><span style="flex:1"></span>${st.del?`<span>Delete this class for everyone?</span><button class="btn warn" data-act="cdelyes">Delete</button><button class="btn" data-act="delno">Keep it</button>`:`<button class="btn warn" data-act="cdel">Delete class</button>`}`:`<span style="flex:1"></span>${st.del?`<span>Leave this class?</span><button class="btn warn" data-act="cleaveyes">Leave</button><button class="btn" data-act="delno">Stay</button>`:`<button class="btn warn" data-act="cleave">Leave class</button>`}`}</div>
+  <nav class="modes" role="tablist">${tabs.map(([k,n])=>`<button role="tab" class="${cv.tab===k?'on':''}" data-act="ctab" data-v="${k}">${n}</button>`).join('')}</nav></div></section>
+  <section class="band"><div class="wrap" id="cstage">${classTab()}</div></section>`}
+function classTab(){if(!cv||!cv.cls)return '';const t=cv.cls.teacherUid===myId();
+  if(cv.tab==='posts'){return `${t?`<form id="newpost" class="panel" style="margin-bottom:16px"><label class="kicker" for="ptext">New announcement</label><textarea id="ptext" rows="3" maxlength="2000" placeholder="Write something for the whole class" style="margin:8px 0 10px"></textarea><button class="btn pri">Post</button></form>`:''}
+    ${cv.posts.length?cv.posts.map(p=>`<div class="post"><div class="row"><b>${esc(p.author||'Teacher')}</b><span class="muted" style="font-size:13px">${p.created&&p.created.toDate?p.created.toDate().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Just now'}</span><span style="flex:1"></span>${t?`<button class="x" data-act="pdel" data-id="${esc(p.id)}" aria-label="Delete post">×</button>`:''}</div><p>${esc(p.text)}</p></div>`).join(''):`<div class="empty">No announcements yet.</div>`}`}
+  if(cv.tab==='people'&&t){const roster=cv.members;return `<div class="panel"><p class="muted" style="margin-top:0">Students join with code <b>${esc(cv.cls.code)}</b> or your invite link.</p>${roster.length?`<table class="stack"><thead><tr><th>Name</th><th>Email</th><th></th></tr></thead><tbody>${roster.map(m=>`<tr><td><b>${esc(m.name||'Student')}</b></td><td>${esc(m.email||'')}</td><td style="text-align:right"><button class="btn ghost warn" data-act="mrem" data-id="${esc(m.id)}">Remove</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No students yet. Share the join code.</div>'}</div>`}
+  /* assignments */
+  if(t){const mine=sets.filter(s=>!s.asg);
+    const form=cv.newA?(mine.length?`<form id="newasg" class="panel" style="margin-bottom:16px"><h3 style="margin-bottom:12px">New assignment</h3>
+      <div class="fgrid"><label><span class="kicker">Title</span><input type="text" id="atitle" maxlength="80" placeholder="e.g. Chapter 4 vocab"></label>
+      <label><span class="kicker">Study set</span><select id="aset">${mine.map(s=>`<option value="${esc(s.id)}">${esc(s.title)} (${s.cards.length} terms)</option>`).join('')}</select></label>
+      <label><span class="kicker">Due date</span><input type="date" id="adue" min="${todayStr()}"></label>
+      <label><span class="kicker">To finish, students must</span><select id="amode"><option value="learn">Master every term</option><option value="test">Score on a Test</option><option value="both">Both</option></select></label>
+      <label><span class="kicker">Test score needed (%)</span><input type="number" id="ascore" min="10" max="100" step="5" value="80"></label></div>
+      <label style="display:block;margin-top:12px"><span class="kicker">Notes for students (optional)</span><textarea id="anotes" rows="2" maxlength="500"></textarea></label>
+      <div class="row" style="margin-top:14px"><button class="btn pri">Assign to class</button><button type="button" class="btn ghost" data-act="anew">Cancel</button></div></form>`:`<div class="empty" style="margin-bottom:16px">Make a study set first, then assign it here. <button class="btn pri" data-act="new">+ New set</button></div>`):`<div class="row" style="margin-bottom:16px"><button class="btn pri" data-act="anew">+ New assignment</button></div>`;
+    return form+(cv.asg.length?cv.asg.map(a=>{const pr=cv.prog[a.id]||[],by=new Map(pr.map(p=>[p.id,p]));const rows=cv.members.map(m=>({m,p:by.get(m.id)}));const done=rows.filter(r=>r.p&&r.p.done).length;
+      return `<div class="acard"><div class="row"><h3 style="flex:1">${esc(a.title)}</h3><span class="pill ${isLate(a.due)?'':'l'}">${esc(dueLabel(a.due))}</span></div><p class="muted" style="margin:6px 0">${esc(a.setTitle||'')} · ${(a.cards||[]).length} terms · ${esc(reqText(a.req))}</p>${a.notes?`<p style="margin:6px 0">${esc(a.notes)}</p>`:''}
+      <div class="row" style="margin:10px 0"><b>${done} of ${cv.members.length} done</b><span style="flex:1"></span><button class="btn ghost" data-act="aprev" data-id="${esc(a.id)}">Preview</button><button class="btn ghost warn" data-act="adel" data-id="${esc(a.id)}">Delete</button></div>
+      ${rows.length?`<table class="stack"><thead><tr><th>Student</th><th>Mastered</th><th>Best test</th><th>Status</th></tr></thead><tbody>${rows.map(({m,p})=>{const tot=(p&&p.total)||(a.cards||[]).length||1,mm=(p&&p.mastered)||0,st=statusOf(p,a.due);return `<tr><td><b>${esc(m.name||'Student')}</b></td><td><div class="mbar"><div class="bar"><i style="width:${mm/tot*100}%"></i></div><span>${mm}/${tot}</span></div></td><td>${p&&p.testBest?esc(p.testBest)+'%':'—'}</td><td><span class="pill ${st.c}">${st.t}</span></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No students yet.</p>'}</div>`}).join(''):`<div class="empty">No assignments yet.</div>`)}
+  return cv.asg.length?cv.asg.map(a=>{const loc=sets.find(s=>s.id==='asg_'+a.id);const p=loc?{...asgStatus(loc),mastered:asgStatus(loc).m}:cv.my[a.id];const stt=statusOf(p,a.due);
+    return `<div class="acard"><div class="row"><h3 style="flex:1">${esc(a.title)}</h3><span class="pill ${stt.c}">${stt.t}</span></div><p class="muted" style="margin:6px 0">${esc(dueLabel(a.due))} · ${(a.cards||[]).length} terms</p><p style="margin:6px 0"><b>To finish:</b> ${esc(reqText(a.req))}</p>${a.notes?`<p class="muted" style="margin:6px 0">${esc(a.notes)}</p>`:''}<div class="row" style="margin-top:10px"><button class="btn pri" data-act="astudy" data-id="${esc(a.id)}">${stt.t==='Not started'?'Start studying':stt.t.startsWith('Done')?'Review':'Keep studying'}</button></div></div>`}).join(''):`<div class="empty">No assignments yet. You'll see them here when your teacher posts one.</div>`}
+function statusOf(p,due){if(p&&p.done)return{t:p.doneAt&&due&&new Date(p.doneAt)>new Date(dueDate(due).getTime()+864e5)?'Done late':'Done',c:'m'};if(isLate(due))return{t:'Late',c:'late'};if(p&&((p.mastered||p.m||0)>0||p.testBest>0))return{t:'In progress',c:'l'};return{t:'Not started',c:''}}
+function asgStatus(s){const k=counts(s),r=(s.asg&&s.asg.req)||{mode:'learn'},sc=r.score||80;const L=k.m===k.t,Tt=(s.testBest||0)>=sc;return{done:r.mode==='test'?Tt:r.mode==='both'?L&&Tt:L,m:k.m,t:k.t,total:k.t,testBest:s.testBest||0,doneAt:s.doneAt||null}}
+const progT={};
+function pushProg(s){if(!s.asg||!fb.user||!fb.db)return;const a=asgStatus(s);if(a.done&&!s.doneAt){s.doneAt=Date.now();lsSave()}
+  clearTimeout(progT[s.id]);progT[s.id]=setTimeout(()=>{fb.db.doc(`classes/${s.asg.cid}/assignments/${s.asg.aid}/progress/${fb.user.uid}`).set({name:myName(),mastered:a.m,total:a.t,testBest:a.testBest,done:a.done,doneAt:s.doneAt||null,updated:TS()}).catch(()=>{})},800)}
+function asgBanner(s){const a=asgStatus(s),r=s.asg;return `<div class="abanner"><div><b>Assignment${r.cls?' · '+esc(r.cls):''}</b><span>${esc(dueLabel(r.due))} · To finish: ${esc(reqText(r.req))}</span></div><span class="pill ${a.done?'m':isLate(r.due)?'late':'l'}">${a.done?'Done':`${a.m}/${a.t} mastered${(r.req&&r.req.mode!=='learn')?` · best test ${a.testBest}%`:''}`}</span>${r.cid&&fb.user?`<button class="btn" data-act="copen" data-id="${esc(r.cid)}">Back to class</button>`:''}</div>`}
+function studyAsg(a,preview){const id='asg_'+a.id;let s=sets.find(x=>x.id===id);
+  if(preview){s={id:'prev_'+a.id,title:a.title,desc:'Preview — this is what students study',cards:(a.cards||[]).map(c=>({...c})),prog:{},asg:{cid:cv.cid,aid:a.id,due:a.due,req:a.req,cls:cv.cls.name,preview:true}};sets=sets.filter(x=>x.id!==s.id);sets.push(s);go('set',s.id,'cards');return}
+  if(!s){s={id,title:a.title,desc:a.notes||'',cards:(a.cards||[]).map(c=>({...c})),prog:{},created:Date.now(),asg:{cid:cv.cid,aid:a.id,due:a.due,req:a.req,cls:cv.cls.name}};sets.push(s);save(s)}
+  go('set',id,(a.req&&a.req.mode==='test')?'test':'learn')}
+async function cAct(fn,okMsg){try{await fn();if(okMsg)toast(okMsg)}catch(e){toast(e.message&&!/permission/i.test(e.message)?e.message:'That did not work — check your connection and try again')}}
+Object.assign(acts,{
+ classes:()=>{closeClass();st.view='classes';st.del=false;render();scrollTo(0,0);fbInit()},
+ signin:()=>signIn(),signout:()=>signOut(),
+ copen:b=>{st.del=false;openClass(b.dataset.id)},
+ ctab:b=>{cv.tab=b.dataset.v;render()},
+ ccopy:()=>{const link=SITE+'#join-'+cv.cls.code;const ok=()=>toast('Invite link copied');try{navigator.clipboard.writeText(link).then(ok).catch(()=>fallbackCopy(link))}catch(e){fallbackCopy(link)}},
+ cdel:()=>{st.del=true;render()},cleave:()=>{st.del=true;render()},
+ cdelyes:()=>cAct(async()=>{const c=cv.cls;await fb.db.doc('classes/'+c.id).delete();await fb.db.doc('codes/'+c.code).delete();await fb.db.doc(`users/${myId()}/classes/${c.id}`).delete();st.del=false;acts.classes()},'Class deleted'),
+ cleaveyes:()=>cAct(async()=>{const id=cv.cid;await fb.db.doc(`classes/${id}/members/${myId()}`).delete();await fb.db.doc(`users/${myId()}/classes/${id}`).delete();st.del=false;acts.classes()},'You left the class'),
+ cforget:()=>cAct(async()=>{await fb.db.doc(`users/${myId()}/classes/${cv.cid}`).delete();acts.classes()}),
+ mrem:b=>cAct(()=>fb.db.doc(`classes/${cv.cid}/members/${b.dataset.id}`).delete(),'Student removed'),
+ anew:()=>{cv.newA=!cv.newA;stageC()},
+ adel:b=>{if(b.dataset.sure){cAct(()=>fb.db.doc(`classes/${cv.cid}/assignments/${b.dataset.id}`).delete(),'Assignment deleted')}else{b.dataset.sure='1';b.textContent='Click again to delete'}},
+ aprev:b=>{const a=cv.asg.find(x=>x.id===b.dataset.id);if(a)studyAsg(a,true)},
+ astudy:b=>{const a=cv.asg.find(x=>x.id===b.dataset.id);if(a)studyAsg(a)},
+ pdel:b=>cAct(()=>fb.db.doc(`classes/${cv.cid}/posts/${b.dataset.id}`).delete())
+});
+async function classSubmit(f){
+  if(f.id==='newclass'){const n=$('#cname').value.trim();if(!n){toast('Give the class a name');return}const b=f.querySelector('button');b.disabled=true;await cAct(async()=>{const id=await createClass(n);openClass(id)},'Class created');b.disabled=false}
+  else if(f.id==='joinclass'){const c=$('#ccode').value.trim();if(c.length!==6){toast('Join codes have 6 letters and numbers');return}await cAct(async()=>{const id=await joinClass(c);st.join=null;if(location.hash.startsWith('#join-'))history.replaceState(null,'',location.pathname);openClass(id)},'Joined!')}
+  else if(f.id==='newpost'){const t=$('#ptext').value.trim();if(!t)return;await cAct(async()=>{await fb.db.collection(`classes/${cv.cid}/posts`).add({text:t,author:myName(),created:TS()});$('#ptext').value=''},'Posted')}
+  else if(f.id==='newasg'){const s=sets.find(x=>x.id===$('#aset').value);const title=$('#atitle').value.trim()||(s&&s.title);if(!s){toast('Pick a study set');return}
+    const req={mode:$('#amode').value,score:Math.max(10,Math.min(100,parseInt($('#ascore').value)||80))};
+    await cAct(async()=>{await fb.db.collection(`classes/${cv.cid}/assignments`).add({title,setTitle:s.title,cards:s.cards.map(c=>({id:c.id,t:c.t,d:c.d})),due:$('#adue').value||'',req,notes:$('#anotes').value.trim(),created:TS()});cv.newA=false;stageC()},'Assignment posted')}}
+
+if(/^#(classes|join-)/.test(location.hash)){const h=location.hash.match(/^#join-([A-Z0-9]{6})$/i);if(h)st.join=h[1].toUpperCase();st.view='classes'}
+render();acctUI();fbInit();
+
+/* ---------- sync (Claude account on the Claude link, Google account on the main site) ---------- */
+function attachSync(c,label){let first=true;col=c;$('#stat').textContent=label;
+  const u=c.onSnapshot(snap=>{
     const remote=snap.docs.map(d=>{try{return JSON.parse(JSON.stringify(d.data()))}catch(e){return null}}).filter(x=>x&&x.id&&Array.isArray(x.cards));
-    const rids=new Set(remote.map(r=>r.id)),open=st.view!=='library'?st.id:null;
+    const rids=new Set(remote.map(r=>r.id)),open=st.view==='set'||st.view==='edit'?st.id:null;
     const by=new Map(sets.map(s=>[s.id,s]));
     for(const r of remote){const l=by.get(r.id);if(r.id===open&&l)continue;if(!l||(r.updated||0)>(l.updated||0))by.set(r.id,{...r,synced:true})}
     if(!(snap.metadata&&snap.metadata.fromCache)){
-      for(const [id,s] of [...by]){if(rids.has(id))continue;if(s.synced&&id!==open)by.delete(id);else if(first)push(s)}
+      for(const [id,s] of [...by]){if(rids.has(id)||(s.asg&&s.asg.preview))continue;if(s.synced&&id!==open)by.delete(id);else if(first)push(s)}
       first=false}
     sets=[...by.values()];lsSave();
-    $('#stat').textContent='Synced to your account';
+    $('#stat').textContent=label;
     if(st.view==='library')render();
   },()=>{});
-  col=c;$('#stat').textContent='Synced to your account';
+  return typeof u==='function'?u:null}
+(async()=>{try{
+  if(!window.claude||!claude.use)return;const db=await claude.use('db');if(!db)return;
+  const u=await claude.use('user');const uid=u&&await u.id();if(!uid)return;
+  attachSync(db.collection('data/users/'+uid),'Synced to your account');
 }catch(e){}})();
 }
 </script>
