@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Testhall</title>
-<meta name="claude:search" content="Testhall, a free flashcard study site similar to Quizlet. Make sets of terms and definitions, then study them with flip flashcards sorted into still learning and mastered, an adaptive Learn mode with multiple choice, true or false and written rounds, auto-graded practice tests, a timed matching game and a searchable vocab list. Index-card styling on a bright cobalt band, with light and dark themes.">
+<meta name="claude:search" content="Testhall, a free flashcard study site similar to Quizlet. Made by Braden. Make sets of terms and definitions, add study videos, then study them with flip flashcards sorted into still learning and mastered, an adaptive Learn mode with multiple choice, true or false and written rounds, auto-graded practice tests, a timed matching game and a searchable vocab list. Index-card styling on a bright cobalt band, with light and dark themes.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,18 @@ input[type=text]:focus,input[type=search]:focus,textarea:focus{border-color:var(
 .empty{background:var(--card);border:1.5px dashed var(--line);border-radius:16px;padding:28px;text-align:center;margin-top:16px}
 </style>
 <main id="main"></main>
+<style>
+.foot{text-align:center;padding:28px 16px 40px;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:24px}
+.foot b{color:var(--ink);font-family:Rubik,Inter,sans-serif}
+.vadd{margin-bottom:16px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.vcard{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px var(--shc)}
+.vcard b{font:600 17px Rubik,sans-serif;overflow-wrap:anywhere}
+.vframe{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;margin-top:10px}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vlink{display:flex;gap:10px;align-items:center;margin-top:10px;padding:14px;border-radius:12px;background:var(--card2);color:var(--mute);font-size:14px}.vlink svg{width:26px;height:26px;flex:none;color:var(--blue)}
+</style>
+<footer class="foot">Made by <b>Braden</b> · Testhall is free for everyone</footer>
 
 <style>
 .shead{background:linear-gradient(180deg,var(--band),var(--band2));color:#fff;padding-bottom:0}
@@ -235,6 +247,7 @@ const I={
  learn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 21h5"/></svg>',
  test:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
  match:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M13 7h4a2 2 0 0 1 2 2v2M11 17H7a2 2 0 0 1-2-2v-2"/></svg>',
+ videos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor"/></svg>',
  vocab:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>'
 };
 const LS='studyhall.sets.v1';
@@ -290,7 +303,7 @@ function libHTML(){
 }
 
 /* ---------- set page ---------- */
-const MODES=[['cards','Flashcards'],['learn','Learn'],['test','Test'],['match','Match'],['vocab','Vocab']];
+const MODES=[['cards','Flashcards'],['learn','Learn'],['test','Test'],['match','Match'],['vocab','Vocab'],['videos','Videos']];
 function setHTML(){
   const s=cur(),k=counts(s);
   return `<section class="shead band"><div class="wrap">
@@ -301,7 +314,27 @@ function setHTML(){
   <nav class="modes" role="tablist">${MODES.map(([m,t])=>`<button role="tab" class="${st.mode===m?'on':''}" data-act="mode" data-m="${m}">${I[m]}${t}</button>`).join('')}</nav>
   </div></section><section class="band"><div class="wrap" id="stage"></div></section>`;
 }
-function stage(){const s=cur(),el=$('#stage');if(!el)return;el.innerHTML=({cards:cardsHTML,learn:learnHTML,test:testHTML,match:matchHTML,vocab:vocabHTML})[st.mode](s)}
+function stage(){const s=cur(),el=$('#stage');if(!el)return;el.innerHTML=({cards:cardsHTML,learn:learnHTML,test:testHTML,match:matchHTML,vocab:vocabHTML,videos:videosHTML})[st.mode](s)}
+
+/* ---------- videos ---------- */
+const IN_CLAUDE=/claude|claudeusercontent/.test(location.hostname);
+function parseVideo(u){let x;try{x=new URL(u.trim())}catch(e){return null}if(!/^https?:$/.test(x.protocol))return null;const h=x.hostname.replace(/^www\.|^m\./,'');let m;
+  if(h==='youtu.be'&&(m=x.pathname.match(/^\/([\w-]{11})/)))return{kind:'yt',vid:m[1]};
+  if(/(^|\.)youtube(-nocookie)?\.com$/.test(h)){if(x.searchParams.get('v')&&/^[\w-]{11}$/.test(x.searchParams.get('v')))return{kind:'yt',vid:x.searchParams.get('v')};if(m=x.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/))return{kind:'yt',vid:m[1]}}
+  if(h==='vimeo.com'&&(m=x.pathname.match(/^\/(\d{5,12})/)))return{kind:'vimeo',vid:m[1]};
+  if(h==='player.vimeo.com'&&(m=x.pathname.match(/^\/video\/(\d{5,12})/)))return{kind:'vimeo',vid:m[1]};
+  return{kind:'link'}}
+const vEmbed=v=>v.kind==='yt'?`https://www.youtube-nocookie.com/embed/${v.vid}`:v.kind==='vimeo'?`https://player.vimeo.com/video/${v.vid}`:'';
+const vSrc=v=>v.kind==='yt'?'YouTube':v.kind==='vimeo'?'Vimeo':(()=>{try{return new URL(v.url).hostname.replace(/^www\./,'')}catch(e){return'Link'}})();
+function videosHTML(s){const V=s.videos||[],pre=s.asg&&s.asg.preview;
+  const form=pre?'':`<form id="vform" class="panel vadd"><label class="kicker" for="vurl">Add a video for extra studying</label><div class="row" style="margin-top:8px"><input type="text" id="vurl" inputmode="url" placeholder="Paste a YouTube or Vimeo link" style="flex:2 1 260px" aria-label="Video link"><input type="text" id="vtitle" maxlength="100" placeholder="Title (optional)" style="flex:1 1 180px" aria-label="Video title"><button class="btn pri">Add video</button></div><p class="muted" style="font-size:13px;margin:8px 0 0">${s.asg?'Your teacher\'s videos are marked. Videos you add are only for you.':'Videos go along with this set, so if you assign it to a class your students see them too.'}</p></form>`;
+  if(!V.length)return form+`<div class="empty"><h3>No videos yet</h3><p class="muted">Paste a link to a lesson or explainer video above and it plays right here.</p></div>`;
+  return form+`<div class="vgrid">${V.map(v=>{const http=/^https?:\/\//.test(v.url||'');return `<div class="vcard"><div class="row"><b style="flex:1">${esc(v.title||'Video')}</b>${v.from==='teacher'?'<span class="pill l">From your teacher</span>':''}${(!pre&&v.from!=='teacher')?`<button class="x" data-act="vdel" data-id="${esc(v.id)}" aria-label="Remove video">×</button>`:''}</div>
+   ${(v.kind==='yt'||v.kind==='vimeo')&&!IN_CLAUDE?`<div class="vframe"><iframe src="${esc(vEmbed(v))}" title="${esc(v.title||'Video')}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`:`<div class="vlink">${I.videos}<span>${IN_CLAUDE&&v.kind!=='link'?'Videos play on the main Testhall site. You can still open it here:':'This link opens in a new tab:'}</span></div>`}
+   <div class="row" style="margin-top:8px"><span class="muted" style="font-size:13px;flex:1">${esc(vSrc(v))}</span>${http?`<a class="btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener">Open ↗</a>`:''}</div></div>`}).join('')}</div>`}
+function addVideo(){const s=cur();if(!s)return;const url=$('#vurl').value.trim();if(!url)return;const v=parseVideo(url);if(!v){toast('That doesn\'t look like a web link');return}
+  if((s.videos||[]).some(x=>x.url===url)){toast('That video is already here');return}
+  s.videos=[...(s.videos||[]),{id:nid(),url,kind:v.kind,vid:v.vid||'',title:$('#vtitle').value.trim()||(v.kind==='yt'?'YouTube video':v.kind==='vimeo'?'Vimeo video':'Link')}];save(s);stage();toast('Video added')}
 
 /* flashcards */
 function fcList(s){const by=new Map(s.cards.map(c=>[c.id,c]));return fc.order.map(id=>by.get(id)).filter(c=>c&&(!fc.starOnly||c.s)&&(fc.filter==='all'||(fc.filter==='mast')===(lvl(s,c)>=2)))}
@@ -507,6 +540,7 @@ const acts={
    try{navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt))}catch(e){fallbackCopy(txt)}},
  flip:()=>{fc.flip=!fc.flip;const f=$('#flash');if(f)f.classList.toggle('on',fc.flip)},
  next:()=>{const L=fcList(cur());if(fc.i<L.length){fc.i++;fc.flip=false;stage()}},prev:()=>{if(fc.i>0){fc.i--;fc.flip=false;stage()}},
+ vdel:b=>{const s=cur();s.videos=(s.videos||[]).filter(v=>v.id!==b.dataset.id);save(s);stage()},
  fcsort:b=>fcSort(+b.dataset.v),fcfilter:b=>{fc.filter=b.dataset.v;fc.i=0;fc.flip=false;fc.know=fc.still=0;stage()},fcagain:()=>{fc.i=0;fc.flip=false;fc.know=fc.still=0;stage()},
  fcjump:b=>{fc.filter='all';fc.starOnly=false;fc.i=Math.max(0,fcList(cur()).findIndex(c=>c.id===b.dataset.c));fc.flip=false;stage();const f=$('#flash');if(f)f.scrollIntoView({block:'center',behavior:'smooth'})},
  shuf:()=>{fc.order=shuf(fc.order);fc.i=0;fc.flip=false;stage();toast('Shuffled')},staronly:()=>{fc.starOnly=!fc.starOnly;fc.i=0;fc.flip=false;stage()},side:()=>{fc.side=fc.side==='t'?'d':'t';fc.flip=false;stage()},
@@ -536,7 +570,7 @@ function syncTitle(){const t=$('#et'),d=$('#ed');if(t)draft.title=t.value;if(d)d
 function fallbackCopy(txt){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'Copied! Paste it into “Import from text” to share':'Copy was blocked by the browser')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=acts[b.dataset.act];if(f){if(b.tagName==='BUTTON'&&b.closest('form')&&b.type!=='submit')e.preventDefault();f(b,e)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lo)setOpt({[t.dataset.lo]:t.checked});if(t.dataset&&t.dataset.w)wCount()});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const q=ln.q;if(!q||q.res)return;const v=$('#wans').value.trim();if(!v)return;const g=grade(v,q.answer);answer(g!=='no',{given:v,close:g==='close'})}else if(e.target.id==='tform')gradeTest(e.target);else classSubmit(e.target)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wform'){const q=ln.q;if(!q||q.res)return;const v=$('#wans').value.trim();if(!v)return;const g=grade(v,q.answer);answer(g!=='no',{given:v,close:g==='close'})}else if(e.target.id==='tform')gradeTest(e.target);else if(e.target.id==='vform')addVideo();else classSubmit(e.target)});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='libq'){st.q=t.value;const pos=t.selectionStart;render();const n=$('#libq');n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}
   else if(t.id==='vq'){vb.q=t.value;$('#vrows').innerHTML=vocabRows(cur())}
@@ -656,7 +690,7 @@ function classTab(){if(!cv||!cv.cls)return '';const t=cv.cls.teacherUid===myId()
       <label style="display:block;margin-top:12px"><span class="kicker">Notes for students (optional)</span><textarea id="anotes" rows="2" maxlength="500"></textarea></label>
       <div class="row" style="margin-top:14px"><button class="btn pri">Assign to class</button><button type="button" class="btn ghost" data-act="anew">Cancel</button></div></form>`:`<div class="empty" style="margin-bottom:16px">Make a study set first, then assign it here. <button class="btn pri" data-act="new">+ New set</button></div>`):`<div class="row" style="margin-bottom:16px"><button class="btn pri" data-act="anew">+ New assignment</button></div>`;
     return form+(cv.asg.length?cv.asg.map(a=>{const pr=cv.prog[a.id]||[],by=new Map(pr.map(p=>[p.id,p]));const rows=cv.members.map(m=>({m,p:by.get(m.id)}));const done=rows.filter(r=>r.p&&r.p.done).length;
-      return `<div class="acard"><div class="row"><h3 style="flex:1">${esc(a.title)}</h3><span class="pill ${isLate(a.due)?'':'l'}">${esc(dueLabel(a.due))}</span></div><p class="muted" style="margin:6px 0">${esc(a.setTitle||'')} · ${(a.cards||[]).length} terms · ${esc(reqText(a.req))}</p>${a.notes?`<p style="margin:6px 0">${esc(a.notes)}</p>`:''}
+      return `<div class="acard"><div class="row"><h3 style="flex:1">${esc(a.title)}</h3><span class="pill ${isLate(a.due)?'':'l'}">${esc(dueLabel(a.due))}</span></div><p class="muted" style="margin:6px 0">${esc(a.setTitle||'')} · ${(a.cards||[]).length} terms${(a.videos||[]).length?` · ${a.videos.length} video${a.videos.length>1?'s':''}`:''} · ${esc(reqText(a.req))}</p>${a.notes?`<p style="margin:6px 0">${esc(a.notes)}</p>`:''}
       <div class="row" style="margin:10px 0"><b>${done} of ${cv.members.length} done</b><span style="flex:1"></span><button class="btn ghost" data-act="aprev" data-id="${esc(a.id)}">Preview</button><button class="btn ghost warn" data-act="adel" data-id="${esc(a.id)}">Delete</button></div>
       ${rows.length?`<table class="stack"><thead><tr><th>Student</th><th>Mastered</th><th>Best test</th><th>Status</th></tr></thead><tbody>${rows.map(({m,p})=>{const tot=(p&&p.total)||(a.cards||[]).length||1,mm=(p&&p.mastered)||0,st=statusOf(p,a.due);return `<tr><td><b>${esc(m.name||'Student')}</b></td><td><div class="mbar"><div class="bar"><i style="width:${mm/tot*100}%"></i></div><span>${mm}/${tot}</span></div></td><td>${p&&p.testBest?esc(p.testBest)+'%':'—'}</td><td><span class="pill ${st.c}">${st.t}</span></td></tr>`}).join('')}</tbody></table>`:'<p class="muted">No students yet.</p>'}</div>`}).join(''):`<div class="empty">No assignments yet.</div>`)}
   return cv.asg.length?cv.asg.map(a=>{const loc=sets.find(s=>s.id==='asg_'+a.id);const p=loc?{...asgStatus(loc),mastered:asgStatus(loc).m}:cv.my[a.id];const stt=statusOf(p,a.due);
@@ -668,8 +702,10 @@ function pushProg(s){if(!s.asg||!fb.user||!fb.db)return;const a=asgStatus(s);if(
   clearTimeout(progT[s.id]);progT[s.id]=setTimeout(()=>{fb.db.doc(`classes/${s.asg.cid}/assignments/${s.asg.aid}/progress/${fb.user.uid}`).set({name:myName(),mastered:a.m,total:a.t,testBest:a.testBest,done:a.done,doneAt:s.doneAt||null,updated:TS()}).catch(()=>{})},800)}
 function asgBanner(s){const a=asgStatus(s),r=s.asg;return `<div class="abanner"><div><b>Assignment${r.cls?' · '+esc(r.cls):''}</b><span>${esc(dueLabel(r.due))} · To finish: ${esc(reqText(r.req))}</span></div><span class="pill ${a.done?'m':isLate(r.due)?'late':'l'}">${a.done?'Done':`${a.m}/${a.t} mastered${(r.req&&r.req.mode!=='learn')?` · best test ${a.testBest}%`:''}`}</span>${r.cid&&fb.user?`<button class="btn" data-act="copen" data-id="${esc(r.cid)}">Back to class</button>`:''}</div>`}
 function studyAsg(a,preview){const id='asg_'+a.id;let s=sets.find(x=>x.id===id);
-  if(preview){s={id:'prev_'+a.id,title:a.title,desc:'Preview — this is what students study',cards:(a.cards||[]).map(c=>({...c})),prog:{},asg:{cid:cv.cid,aid:a.id,due:a.due,req:a.req,cls:cv.cls.name,preview:true}};sets=sets.filter(x=>x.id!==s.id);sets.push(s);go('set',s.id,'cards');return}
-  if(!s){s={id,title:a.title,desc:a.notes||'',cards:(a.cards||[]).map(c=>({...c})),prog:{},created:Date.now(),asg:{cid:cv.cid,aid:a.id,due:a.due,req:a.req,cls:cv.cls.name}};sets.push(s);save(s)}
+  const tv=(a.videos||[]).map(v=>({...v,from:'teacher'}));
+  if(preview){s={id:'prev_'+a.id,title:a.title,desc:'Preview — this is what students study',cards:(a.cards||[]).map(c=>({...c})),videos:tv,prog:{},asg:{cid:cv.cid,aid:a.id,due:a.due,req:a.req,cls:cv.cls.name,preview:true}};sets=sets.filter(x=>x.id!==s.id);sets.push(s);go('set',s.id,'cards');return}
+  if(s){const have=new Set((s.videos||[]).map(v=>v.id));const add=tv.filter(v=>!have.has(v.id));if(add.length){s.videos=[...add,...(s.videos||[])];save(s)}}
+  if(!s){s={id,title:a.title,desc:a.notes||'',cards:(a.cards||[]).map(c=>({...c})),videos:tv,prog:{},created:Date.now(),asg:{cid:cv.cid,aid:a.id,due:a.due,req:a.req,cls:cv.cls.name}};sets.push(s);save(s)}
   go('set',id,(a.req&&a.req.mode==='test')?'test':'learn')}
 async function cAct(fn,okMsg){try{await fn();if(okMsg)toast(okMsg)}catch(e){toast(e.message&&!/permission/i.test(e.message)?e.message:'That did not work — check your connection and try again')}}
 Object.assign(acts,{
@@ -695,7 +731,7 @@ async function classSubmit(f){
   else if(f.id==='newpost'){const t=$('#ptext').value.trim();if(!t)return;await cAct(async()=>{await fb.db.collection(`classes/${cv.cid}/posts`).add({text:t,author:myName(),created:TS()});$('#ptext').value=''},'Posted')}
   else if(f.id==='newasg'){const s=sets.find(x=>x.id===$('#aset').value);const title=$('#atitle').value.trim()||(s&&s.title);if(!s){toast('Pick a study set');return}
     const req={mode:$('#amode').value,score:Math.max(10,Math.min(100,parseInt($('#ascore').value)||80))};
-    await cAct(async()=>{await fb.db.collection(`classes/${cv.cid}/assignments`).add({title,setTitle:s.title,cards:s.cards.map(c=>({id:c.id,t:c.t,d:c.d})),due:$('#adue').value||'',req,notes:$('#anotes').value.trim(),created:TS()});cv.newA=false;stageC()},'Assignment posted')}}
+    await cAct(async()=>{await fb.db.collection(`classes/${cv.cid}/assignments`).add({title,setTitle:s.title,cards:s.cards.map(c=>({id:c.id,t:c.t,d:c.d})),videos:(s.videos||[]).filter(v=>v.from!=='teacher').map(v=>({id:v.id,url:v.url,kind:v.kind,vid:v.vid||'',title:v.title||''})),due:$('#adue').value||'',req,notes:$('#anotes').value.trim(),created:TS()});cv.newA=false;stageC()},'Assignment posted')}}
 
 if(/^#(classes|join-)/.test(location.hash)){const h=location.hash.match(/^#join-([A-Z0-9]{6})$/i);if(h)st.join=h[1].toUpperCase();st.view='classes'}
 render();acctUI();fbInit();
