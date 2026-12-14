@@ -401,7 +401,7 @@ function answer(ok,extra){const s=cur(),q=ln.q,r=ln.round;if(!q||q.res)return;Ob
   else{ln.streak=0;setLvl(s,q.card,0);r.queue.push(q.card.id)}
   stage();
   setTimeout(()=>{const c=$('#lcont');if(c)c.focus({preventScroll:true});const fb=$('.lfb');if(fb&&fb.getBoundingClientRect().bottom>innerHeight)fb.scrollIntoView({block:'nearest',behavior:'smooth'})},30);
-  if(ok&&q.type!=='wr'){ln.auto=setTimeout(()=>{if(ln.q===q&&st.mode==='learn'&&!q.exp)nextQ()},1300)}}
+}
 
 function learnHTML(s){
   if(!ln.round&&!ln.done){setTimeout(newRound);return''}
@@ -421,7 +421,7 @@ function learnHTML(s){
   if(q.res){const ok=q.res!=='no';
     const title=ok?pick(q.res==='close'?['Close enough!']:['Correct!','Nice work!','You got it!','Great job!']):pick(['Not quite','Almost — keep going','Not this time']);
     const sub=ok?(q.res==='close'?`Exact spelling: ${esc(q.answer)}`:q.type==='wr'?'Mastered — this one is locked in.':(o.wr?'Next time you\'ll type it.':'One more right answer to master it.')):`Correct answer: ${esc(q.answer)}`;
-    fb=`<div class="lfb ${ok?'ok':'no'}" role="status"><span class="ic">${ok?I.check:I.x}</span><div class="msg"><b>${title}</b><span>${sub}</span></div><div class="acts"><button class="btn pri" data-act="lnext" id="lcont">Continue</button>${ok?'':`<button class="btn" data-act="lexp" aria-expanded="${q.exp}">${I.info}${q.exp?'Hide':'Explain'}</button>`}</div></div>${!ok&&q.exp?explainHTML(s,q):''}`}
+    fb=`<div class="lfb ${ok?'ok':'no'}" role="status"><span class="ic">${ok?I.check:I.x}</span><div class="msg"><b>${title}</b><span>${sub}</span></div><div class="acts"><button class="btn pri" data-act="lnext" id="lcont">Continue</button><button class="btn" data-act="lexp" aria-expanded="${q.exp}">${I.info}${q.exp?'Hide':'Explain'}</button></div></div>${q.exp?explainHTML(s,q):''}`}
   return `<div class="learn">${head}<div class="lcard" ${q.res?'':'key="q"'}><div class="lmeta"><span class="tpill">${TYPEN[q.type]}</span><span class="sp"></span><span>Round ${r.n} · ${Math.min(done+1,r.total)} of ${r.total}</span></div><div class="plab">${pl}</div><div class="qtext">${esc(q.prompt)}</div>${body}</div>${fb}</div>`;
 }
 function ownerOf(s,text,f){return s.cards.find(c=>c[f]===text)}
@@ -429,12 +429,15 @@ function diffHTML(a,b){const A=[...a],B=[...b],L=Math.max(A.length,B.length);let
 function explainHTML(s,q){const c=q.card,f=q.dir,pf=f==='d'?'t':'d',L={t:'Term',d:'Definition'};
   const card=(x,cls)=>`<div class="mini ${cls}"><div><small>Term</small>${esc(x.t)}</div><div><small>Definition</small>${esc(x.d)}</div></div>`;
   let why='';
-  if(q.type==='mc'){const p=s.cards.find(x=>x.id===q.pick);why=`<p>You picked <b>“${esc(p?p[f]:'')}”</b>. That's the ${L[f].toLowerCase()} for <b>${esc(p?p[pf]:'')}</b>, not for <b>${esc(c[pf])}</b>:</p>${p?card(p,'wrong'):''}<p>The right match is:</p>${card(c,'good')}`}
+  const ok=q.res&&q.res!=='no';
+  if(ok&&q.type==='mc'){const others=q.opts.filter(x=>x.id!==c.id);why=`<p>You picked <b>“${esc(c[f])}”</b>, and that's right. It's the ${L[f].toLowerCase()} for <b>${esc(c[pf])}</b>:</p>${card(c,'good')}${others.length?`<p>The other choices belong to different cards:</p>${others.map(x=>card(x,'')).join('')}`:''}`}
+  else if(ok&&q.type==='wr'){why=(q.res==='close'?`<p>Close enough to count. Here's your spelling next to the exact one — red letters are the ones that differ.</p><div class="mini"><div><small>You wrote</small><span class="diff">${diffHTML(q.given,q.answer)}</span></div><div><small>Exact</small><span class="diff">${esc(q.answer)}</span></div></div>`:`<p>You wrote <b>“${esc(q.given)}”</b>, which matches exactly.</p>`)+card(c,'good')}
+  else if(q.type==='mc'){const p=s.cards.find(x=>x.id===q.pick);why=`<p>You picked <b>“${esc(p?p[f]:'')}”</b>. That's the ${L[f].toLowerCase()} for <b>${esc(p?p[pf]:'')}</b>, not for <b>${esc(c[pf])}</b>:</p>${p?card(p,'wrong'):''}<p>The right match is:</p>${card(c,'good')}`}
   else if(q.type==='tf'){why=q.real?`<p>It was <b>true</b>: “${esc(q.shown)}” really is the ${L[f].toLowerCase()} for <b>${esc(c[pf])}</b>.</p>${card(c,'good')}`:`<p>It was <b>false</b>. “${esc(q.shown)}” belongs to <b>${esc(q.shownCard[pf])}</b>, not <b>${esc(c[pf])}</b>:</p>${card(q.shownCard,'wrong')}<p>The right match is:</p>${card(c,'good')}`}
   else{why=(q.given?`<p>Here's your answer next to the correct one — red letters are the ones that differ.</p><div class="mini"><div><small>You wrote</small><span class="diff">${diffHTML(q.given,q.answer)}</span></div><div><small>Correct</small><span class="diff">${esc(q.answer)}</span></div></div>`:`<p>No worries — here's the card to study:</p>`)+card(c,'good')}
   const a=String(q.answer),words=a.trim().split(/\s+/).length;
-  const tips=[`It starts with <b>“${esc(a.trim().slice(0,1))}”</b> and has ${words>1?`<b>${words}</b> words`:`<b>${a.trim().length}</b> letters`}.`,'You\'ll see this card again before the round ends.'];
-  return `<div class="exp"><h3>${I.info}Why this is the answer</h3>${why}<ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn" data-act="lstar" data-c="${c.id}">${c.s?'★ Starred':'☆ Star for review'}</button>${q.type==='wr'&&q.given?'<button class="btn ghost" data-act="iwasright">I was right — count it</button>':''}</div></div>`}
+  const tips=[`It starts with <b>“${esc(a.trim().slice(0,1))}”</b> and has ${words>1?`<b>${words}</b> words`:`<b>${a.trim().length}</b> letters`}.`,ok?'Say the term and definition out loud once to lock it in.':'You\'ll see this card again before the round ends.'];
+  return `<div class="exp"><h3>${I.info}${ok?'Why you got it right':'Why this is the answer'}</h3>${why}<ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn" data-act="lstar" data-c="${c.id}">${c.s?'★ Starred':'☆ Star for review'}</button>${q.type==='wr'&&q.given?'<button class="btn ghost" data-act="iwasright">I was right — count it</button>':''}</div></div>`}
 
 /* learn options sheet */
 function closeSheet(){const sh=$('#sheet');if(sh)sh.innerHTML='';st.sheet=null}
